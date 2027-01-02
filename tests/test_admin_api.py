@@ -2,17 +2,18 @@
 
 import asyncio
 from pathlib import Path
+
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+import db.connection as conn
 
 TEST_DB = Path(__file__).parent / "test_admin.db"
 
 
 def _make_app():
     """Create a test FastAPI app with admin routes."""
-    import db.connection as conn
-    conn.DB_PATH = TEST_DB
-
     from db.connection import init_db
     from db.seed_data import seed_data
 
@@ -23,6 +24,11 @@ def _make_app():
     from routes.admin import router
     app.include_router(router)
     return app
+
+
+@pytest.fixture(autouse=True)
+def _test_db(monkeypatch):
+    monkeypatch.setattr(conn, "DB_PATH", TEST_DB)
 
 
 def setup_module():

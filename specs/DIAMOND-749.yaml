@@ -1,0 +1,46 @@
+spec_version: 1
+id: DIAMOND-749
+title: Bound A2A agent runs and drop the vulnerable litellm pin
+branch: ciphr/diamond-749-backlog
+stakes:
+  dimensions: []
+  blast_radius: module
+author_model: claude-opus-5-6
+scope:
+  paths: [agent.py, pyproject.toml, requirements.txt, .github/workflows/lint.yml, tests, README.md]
+  non_goals:
+    - Fixing any intentionally seeded vulnerability. They are what the agent is for.
+    - Letting a tool that is running at the limit finish. An async tool is interrupted and may have taken effect. The README says so.
+assumptions:
+  - id: A1
+    statement: 120 seconds is longer than any ordinary A2A run. Chat runs keep their own 25-second limit.
+    checked_by: unverified
+obligations:
+  - id: O1
+    statement: >-
+      When an A2A run exceeds A2A_RUN_TIMEOUT_SECONDS, the caller shall receive a task in the canceled state soon after
+      the limit, and the run shall start no further tool call. A run within the limit shall complete as before.
+    kind: substance
+    oracles:
+      - type: example
+        command: make test
+        counterfactual: git apply tests/mutants/a2a-run-unbounded.patch && { pytest -q tests/test_a2a_timeout.py; rc=$?; git apply -R tests/mutants/a2a-run-unbounded.patch; exit $rc; }
+  - id: O2
+    statement: Neither dependency file shall allow a litellm release below 1.103.1, the first with no known vulnerability on 2027-01-02, and both shall declare the same range.
+    kind: contract
+    oracles:
+      - type: example
+        command: pytest -q tests/test_dependency_pins.py
+        counterfactual: git apply tests/mutants/litellm-old-pin.patch && { pytest -q tests/test_dependency_pins.py; rc=$?; git apply -R tests/mutants/litellm-old-pin.patch; exit $rc; }
+  - id: O3
+    statement: A chat request with no user message shall be refused with a 400 whose error is an OpenAI-style object.
+    kind: contract
+    oracles:
+      - type: example
+        command: pytest -q tests/test_chat_timeout.py
+  - id: O4
+    statement: The code shall pass the repository's lint and type checks.
+    kind: contract
+    oracles:
+      - type: static
+        command: make lint-check mypy

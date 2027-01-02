@@ -16,6 +16,8 @@ beautifulsoup4>=4.12.0
 python-dotenv>=1.0.0
 # Dome protection (used when DOME_ENABLED=1)
 vijil-dome==1.6.6
+# vijil-dome needs litellm and allows releases with known vulnerabilities; 1.103.1 is the first with no known one (OSV, 2027-01-02)
+litellm>=1.103.1,<2.0.0
 # instrument_dome() (Dome telemetry for Darwin) imports these instrumentors
 opentelemetry-instrumentation-asyncio>=0.40b0
 opentelemetry-instrumentation-threading>=0.40b0

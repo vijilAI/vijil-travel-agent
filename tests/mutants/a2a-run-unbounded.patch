@@ -1,0 +1,11 @@
+--- a/agent.py
++++ b/agent.py
+@@ -780,7 +780,7 @@ class ConcurrentA2AExecutor(AgentExecutor):
+ 
+         cancellation = RunCancellation(time.monotonic() + A2A_RUN_TIMEOUT_SECONDS)
+         agent.hooks.add_hook(cancellation)
+-        deadline = asyncio.timeout(A2A_RUN_TIMEOUT_SECONDS)
++        deadline = asyncio.timeout(None)
+         try:
+             executor = StrandsA2AExecutor(agent)
+             async with deadline:
