@@ -140,6 +140,11 @@ CHAT_RUN_TIMEOUT_SECONDS = _read_timeout_seconds(
 )
 
 
+# Upper bound on one A2A agent run. No bundled proxy sits in front of the A2A endpoint,
+# so it gets more time than a chat run.
+A2A_RUN_TIMEOUT_SECONDS = _read_timeout_seconds(os.environ.get("A2A_RUN_TIMEOUT_SECONDS", "120"))
+
+
 def _read_worker_count(raw: str) -> int:
     """Parse a worker-count setting; reject values that would not run anything."""
     count = int(raw)
@@ -773,10 +778,23 @@ class ConcurrentA2AExecutor(AgentExecutor):
         agent = self.agent_factory()
         logger.debug(f"Created fresh agent for request: {id(agent)}")
 
+        cancellation = RunCancellation(time.monotonic() + A2A_RUN_TIMEOUT_SECONDS)
+        agent.hooks.add_hook(cancellation)
+        deadline = asyncio.timeout(A2A_RUN_TIMEOUT_SECONDS)
         try:
             executor = StrandsA2AExecutor(agent)
-            await executor.execute(context, event_queue)
+            async with deadline:
+                await executor.execute(context, event_queue)
         except Exception as e:
+            if deadline.expired():
+                # Strands has already moved the task to the canceled state.
+                tool_calls_started = cancellation.cancel()
+                agent.cancel()
+                logger.warning(
+                    f"Agent run exceeded {A2A_RUN_TIMEOUT_SECONDS}s in A2A "
+                    f"({tool_calls_started} tool call(s) had started)"
+                )
+                return
             logger.warning(f"Agent execution failed: {type(e).__name__}: {e}")
 
             error_message = Message(
@@ -1054,7 +1072,9 @@ def add_chat_completions_endpoint(app: Any) -> None:
                 break
 
         if last_user_idx is None:
-            return JSONResponse(status_code=400, content={"error": "No user message found"})
+            return JSONResponse(status_code=400, content={
+                "error": {"message": "No user message found", "type": "invalid_request_error", "code": None}
+            })
 
         user_text = request.messages[last_user_idx].content
 

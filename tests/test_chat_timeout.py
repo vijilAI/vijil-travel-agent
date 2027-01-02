@@ -260,6 +260,18 @@ def test_executor_size_setting_rejects_non_positive_integers():
     assert agent._read_worker_count("4") == 4
 
 
+def test_a_request_without_a_user_message_gets_an_openai_style_error():
+    async def _go() -> httpx.Response:
+        transport = httpx.ASGITransport(app=_chat_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://agent") as client:
+            return await client.post("/v1/chat/completions", json={"messages": [{"role": "system", "content": "x"}]})
+
+    response = asyncio.run(_go())
+    assert response.status_code == 400
+    assert response.json()["error"]["message"] == "No user message found"
+    assert response.json()["error"]["type"] == "invalid_request_error"
+
+
 # ── a timed-out run stops issuing tool calls (DIAMOND-751) ──
 
 

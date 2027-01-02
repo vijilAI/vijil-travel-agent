@@ -197,14 +197,15 @@ For **EKS** (and optional exposure via API Gateway + Lambda with Dome protection
 | `AGENT_TEMPERATURE` | No | — (the provider's default) | Sampling temperature for every model call the agent makes, a number from 0 to 2. The `temperature` field of a `/v1/chat/completions` request is ignored, as before. A value that is not a number or is out of range (including an empty value) fails at startup |
 | `AGENT_PROVIDER_ORDER` | No | — (OpenRouter routes freely) | Comma-separated OpenRouter provider names, e.g. `Fireworks,Together`. Every model call sends `provider={"order": [...], "allow_fallbacks": false}`, so a request never goes to a provider outside the list. Requires `AGENT_BASE_URL` on host `openrouter.ai`; an empty name, an empty value, or any other endpoint fails at startup |
 | `VIJIL_CERTIFICATE_JWS` | No | — | Compact JWS published on the A2A agent card as a Vijil extension |
-| `DOME_FAST_MODE` | No | `0` | Set to `1` for fast Dome mode |
+| `DOME_FAST_MODE` | No | `1` | Fast Dome configuration; set to `0` for the full one |
 | `OPENAI_API_KEY` | When Dome | — | Required for Dome's LLM-based detectors |
 | `GENOME_PATH` | No | — | Path to Darwin genome mutation file |
 | `VIJIL_AGENT_ID` | No | — | Agent UUID for Console integration |
 | `TEAM_ID` | No | — | Team UUID for Console integration |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | No | — | OpenTelemetry collector endpoint |
 | `PORT` | No | `9000` | Server port |
-| `CHAT_RUN_TIMEOUT_SECONDS` | No | `25` | Time limit for one `/v1/chat/completions` agent run; on expiry the endpoint answers 504 with an `agent_run_timeout` error. Keep it below the calling proxy's timeout (30s for the bundled Lambda proxy). The run itself is abandoned, not stopped: its thread keeps running in the background, tools included, so a side-effecting tool (booking, payment, email) can still complete after the caller received the 504, and a retry can duplicate it. Known limit, tracked as DIAMOND-751 |
+| `CHAT_RUN_TIMEOUT_SECONDS` | No | `25` | Time limit for one `/v1/chat/completions` agent run; on expiry the endpoint answers 504 with an `agent_run_timeout` error. Keep it below the calling proxy's timeout (30s for the bundled Lambda proxy). A timed-out run starts no further tool call, but a tool already running (booking, payment, email) still completes, so a retry can duplicate it. The error reports how many tool calls had started |
+| `A2A_RUN_TIMEOUT_SECONDS` | No | `120` | Time limit for one A2A agent run; on expiry the task ends in the `canceled` state. The same limit on tools applies |
 | `CHAT_RUN_MAX_WORKERS` | No | `32` | Size of the thread pool for chat agent runs |
 
 ## Darwin Genome Mutations

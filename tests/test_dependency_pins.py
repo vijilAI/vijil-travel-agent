@@ -116,3 +116,12 @@ def test_telemetry_extra_is_installed_by_the_dockerfile():
     for req in (Requirement(dep) for dep in extra):
         assert req.name in requirements, f"{req.name} missing from requirements.txt"
         assert str(requirements[req.name].specifier) == str(req.specifier)
+
+
+def test_litellm_floor_excludes_the_vulnerable_releases():
+    """vijil-dome allows litellm from 1.83.0; the last published fix is in 1.95.0."""
+    declared = [_requirements_txt()["litellm"], _pyproject_dependencies()["litellm"]]
+    for req in declared:
+        assert not req.specifier.contains("1.94.9")
+        assert req.specifier.contains("1.95.0")
+    assert str(declared[0].specifier) == str(declared[1].specifier)
