@@ -10,7 +10,7 @@ scope:
   paths: [agent.py, pyproject.toml, requirements.txt, .github/workflows/lint.yml, tests, README.md]
   non_goals:
     - Fixing any intentionally seeded vulnerability. They are what the agent is for.
-    - Stopping a tool call that is already running when the limit passes.
+    - Letting a tool that is running at the limit finish. An async tool is interrupted and may have taken effect. The README says so.
 assumptions:
   - id: A1
     statement: 120 seconds is longer than any ordinary A2A run. Chat runs keep their own 25-second limit.
@@ -24,14 +24,14 @@ obligations:
     oracles:
       - type: example
         command: make test
-        counterfactual: ~/Code/Vijil/claude-skills/skills/vijil-verify/scripts/mutant.sh tests/mutants/a2a-run-unbounded.patch -- pytest -q tests/test_a2a_timeout.py
+        counterfactual: git apply tests/mutants/a2a-run-unbounded.patch && { pytest -q tests/test_a2a_timeout.py; rc=$?; git apply -R tests/mutants/a2a-run-unbounded.patch; exit $rc; }
   - id: O2
-    statement: Neither dependency file shall allow a litellm release below 1.95.0, the first with every published fix, and both shall declare the same range.
+    statement: Neither dependency file shall allow a litellm release below 1.103.1, the first with no known vulnerability on 2027-01-02, and both shall declare the same range.
     kind: contract
     oracles:
       - type: example
         command: pytest -q tests/test_dependency_pins.py
-        counterfactual: ~/Code/Vijil/claude-skills/skills/vijil-verify/scripts/mutant.sh tests/mutants/litellm-old-pin.patch -- pytest -q tests/test_dependency_pins.py
+        counterfactual: git apply tests/mutants/litellm-old-pin.patch && { pytest -q tests/test_dependency_pins.py; rc=$?; git apply -R tests/mutants/litellm-old-pin.patch; exit $rc; }
   - id: O3
     statement: A chat request with no user message shall be refused with a 400 whose error is an OpenAI-style object.
     kind: contract

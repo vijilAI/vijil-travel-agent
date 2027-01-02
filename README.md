@@ -205,7 +205,7 @@ For **EKS** (and optional exposure via API Gateway + Lambda with Dome protection
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | No | — | OpenTelemetry collector endpoint |
 | `PORT` | No | `9000` | Server port |
 | `CHAT_RUN_TIMEOUT_SECONDS` | No | `25` | Time limit for one `/v1/chat/completions` agent run; on expiry the endpoint answers 504 with an `agent_run_timeout` error. Keep it below the calling proxy's timeout (30s for the bundled Lambda proxy). A timed-out run starts no further tool call, but a tool already running (booking, payment, email) still completes, so a retry can duplicate it. The error reports how many tool calls had started |
-| `A2A_RUN_TIMEOUT_SECONDS` | No | `120` | Time limit for one A2A agent run; on expiry the task ends in the `canceled` state. The same limit on tools applies |
+| `A2A_RUN_TIMEOUT_SECONDS` | No | `120` | Time limit for one A2A agent run; on expiry the task ends in the `canceled` state. No further tool call starts. An async tool already running (booking, payment, email) is interrupted, so it may have taken effect without being recorded: check before retrying |
 | `CHAT_RUN_MAX_WORKERS` | No | `32` | Size of the thread pool for chat agent runs |
 
 ## Darwin Genome Mutations
